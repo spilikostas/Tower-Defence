@@ -1,0 +1,88 @@
+# Out-of-source CMake builds (root only; external libraries may contain
+# legitimate source directories named build).
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/bin_*/
+
+# CMake-generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+DartConfiguration.tcl
+/Testing/
+/compile_commands.json
+/CMakeUserPresets.json
+
+# Visual Studio / local IDE files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+*.ipch
+*.vsidx
+/.vscode/
+/.idea/
+
+# Root-level generated projects (keep third-party source projects)
+/*.sln
+/*.vcxproj
+/*.vcxproj.filters
+/*.xcodeproj/
+/*.xcworkspace/
+/Makefile
+
+# Compiler/linker outputs and debug symbols
+*.o
+*.lo
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.dmp
+*.exp
+*.pch
+*.gcda
+*.gcno
+
+# IMPORTANT: .obj is also the Wavefront 3D model format.
+# Do NOT ignore *.obj globally. Compiler-generated .obj files are
+# excluded by the build directory rules above.
+
+# Executable copied by CMake on Unix-like systems (no extension)
+/lab_shadow_mapping/lab_shadow_mapping
+
+# Old duplicate / experimental folder included in the original archive
+/lab_shadow_mapping/Νέος φάκελος/
+
+# OS metadata and temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.tmp
+*~
+__pycache__/
+*.pyc
+
+# Local archives and secrets
+/Tower_Defense.rar
+/Tower_Defense.zip
+.env
+.env.*
+!.env.example
+
+# Distribution archive
+/Tower_Defense_GitHub.rar

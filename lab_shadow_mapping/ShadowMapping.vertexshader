@@ -1,0 +1,211 @@
+#version 330 core
+
+# define NUMBER_OF_TANKS 20
+# define NUMBER_OF_GUNS 6
+# define NUMBER_OF_BILLBOARD 20
+
+// input vertex and UV coordinates, different for all executions of this shader
+layout(location = 0) in vec3 vertexPosition_modelspace;
+layout(location = 1) in vec3 vertexNormal_modelspace;
+layout(location = 2) in vec2 vertexUV;
+
+//out vec3 vertex_position_modelspace;
+//out vec3 vertex_normal_modelspace;
+//out vec2 vertex_UV;
+
+//*
+out vec3 vertex_position_worldspace;
+out vec3 vertex_position_cameraspace;
+out vec3 vertex_normal_cameraspace;
+out vec2 vertex_UV;
+out vec4 vertex_position_lightspace_1;
+out vec4 vertex_position_lightspace_2;
+//*
+
+// model view projection matrix 
+// uniforms (P, V, M)
+uniform mat4 P;
+uniform mat4 V;
+uniform mat4 M;
+uniform mat4 lightVP_1;
+uniform mat4 lightVP_2;
+
+uniform bool tank;
+uniform mat4 tankM[NUMBER_OF_TANKS];
+uniform bool gun;
+uniform mat4 gunM[NUMBER_OF_GUNS];
+uniform bool billboard;
+uniform bool mountain;
+uniform bool wheels;
+uniform mat4 billboardM[NUMBER_OF_BILLBOARD];
+
+uniform mat4 modelMatrix_wheel_1[NUMBER_OF_TANKS];
+uniform mat4 modelMatrix_wheel_2[NUMBER_OF_TANKS];
+uniform mat4 modelMatrix_wheel_3[NUMBER_OF_TANKS];
+uniform mat4 modelMatrix_wheel_4[NUMBER_OF_TANKS];
+
+uniform vec3 wheel_center_1;
+uniform vec3 wheel_center_2;
+uniform vec3 wheel_center_3;
+uniform vec3 wheel_center_4;
+
+uniform vec3 billboardCenter_wordspace[NUMBER_OF_BILLBOARD];
+
+out mat4 m;
+
+mat4 wheels_R();
+vec3 mountain_M();
+mat4 tank_M();
+mat4 gun_M();
+
+void main()
+{
+    mat4 modelMatrix;
+    vec3 squareVertices;
+
+    if (wheels)
+    {
+        modelMatrix = wheels_R();
+    }
+    else if (tank)
+    {
+        modelMatrix = tank_M();
+    }
+    else if (gun)
+    {
+        modelMatrix = gun_M();
+    }
+    else
+    {
+        modelMatrix = M;
+    }
+    
+    if(mountain)
+    {
+        gl_Position = P * V * modelMatrix * vec4(mountain_M(), 1.0f);
+    }
+    else if (billboard)
+    {
+        vec3 cameraRight_worldspace = vec3(V[0][0], V[1][0], V[2][0]);
+	    vec3 cameraUp_worldspace = vec3(V[0][1], V[1][1], V[2][1]);
+        vec3 billboardSize = vec3(1.0f, 1.0f, 0.0f);
+        modelMatrix = billboardM[gl_InstanceID];
+        vec4 vertices = modelMatrix * vec4(vertexPosition_modelspace, 1.0f);
+        squareVertices = vec3(vertices.x, vertices.y, vertices.z);
+
+        vec3 vertexPosition_worldspace =
+                billboardCenter_wordspace[gl_InstanceID]
+                + cameraRight_worldspace * squareVertices.x
+                + cameraUp_worldspace * squareVertices.y;
+
+        gl_Position = P * V * vec4(vertexPosition_worldspace, 1.0f);
+    }
+    else
+    {
+        gl_Position = P * V * modelMatrix * vec4(vertexPosition_modelspace, 1.0f);
+    }
+   
+   // FS
+   if (billboard)
+   {
+        vertex_position_worldspace = squareVertices;
+        vertex_position_cameraspace = (V * vec4(squareVertices, 1.0f)).xyz;
+        vertex_normal_cameraspace = (V * modelMatrix * vec4(vertexNormal_modelspace, 0.0f)).xyz; 
+        vertex_UV = vertexUV;
+
+        // lightspace
+        vertex_position_lightspace_1 = lightVP_1 * vec4(squareVertices, 1.0f);
+   }
+    
+    else
+    {
+        vertex_position_worldspace = (modelMatrix * vec4(vertexPosition_modelspace, 1.0f)).xyz;
+        vertex_position_cameraspace = (V * modelMatrix * vec4(vertexPosition_modelspace, 1.0f)).xyz;
+        vertex_normal_cameraspace = (V * modelMatrix * vec4(vertexNormal_modelspace, 0.0f)).xyz; 
+        vertex_UV = vertexUV;
+
+        // lightspace
+        vertex_position_lightspace_1 = lightVP_1 * modelMatrix * vec4(vertexPosition_modelspace, 1.0f);
+    }
+
+    
+}
+
+mat4 wheels_R()
+{
+    mat4 modelMatrix = modelMatrix_wheel_1[gl_InstanceID];
+    
+    float l = length(vertexPosition_modelspace - wheel_center_2);
+    float l1 = length(vertexPosition_modelspace - wheel_center_3);
+    float l2 = length(vertexPosition_modelspace - wheel_center_4);
+
+    float l3 = length(vertexPosition_modelspace - wheel_center_2 * vec3(1.0f, 1.0f, -1.0f));
+    float l4 = length(vertexPosition_modelspace - wheel_center_3 * vec3(1.0f, 1.0f, -1.0f));
+    float l5 = length(vertexPosition_modelspace - wheel_center_4 * vec3(1.0f, 1.0f, -1.0f));
+
+    if (l < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_2[gl_InstanceID];
+    }
+
+    else if (l1 < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_3[gl_InstanceID];
+    }
+
+    else if (l2 < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_4[gl_InstanceID];
+    }
+
+    else if (l3 < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_2[gl_InstanceID];
+    }
+
+    else if (l4 < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_3[gl_InstanceID];
+    }
+
+    else if (l5 < 1.8)
+    {
+        modelMatrix = modelMatrix_wheel_4[gl_InstanceID];
+    }
+    return modelMatrix;
+}
+
+vec3 mountain_M()
+{
+    
+    vec3 instance;
+    
+    if (gl_InstanceID < 10)
+    {
+        instance = vertexPosition_modelspace + vec3(4 * gl_InstanceID, 0.0f, 0.0f);
+    }
+    else if (gl_InstanceID < 20)
+    {
+        instance = vertexPosition_modelspace + vec3(4 * (gl_InstanceID-10), 0.0f, -30.0f);
+    }
+    else if (gl_InstanceID < 30)
+    {
+        instance = vertexPosition_modelspace + vec3(0.0f, 0.0f, -4 * (gl_InstanceID-20));
+    }
+    else
+    {
+        instance = vertexPosition_modelspace + vec3(30.0f, 0.0f, -4 * (gl_InstanceID-30));
+    }
+
+    return instance;
+}
+
+mat4 tank_M()
+{
+    return tankM[gl_InstanceID];
+}
+
+mat4 gun_M()
+{
+    return gunM[gl_InstanceID];
+}
